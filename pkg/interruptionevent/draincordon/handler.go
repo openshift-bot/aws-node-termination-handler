@@ -75,9 +75,7 @@ func (h *Handler) HandleEvent(drainEvent *monitor.InterruptionEvent) error {
 			Interface("fallbackNodeLabels", drainEvent.NodeLabels).
 			Str("nodeName", nodeName).
 			Msg("Failed to get node labels. Proceeding with fallback labels")
-		if errors.IsNotFound(err) {
-			nodeFound = false
-		}
+		nodeFound = false
 	} else {
 		drainEvent.NodeLabels = nodeLabels
 	}
@@ -92,12 +90,13 @@ func (h *Handler) HandleEvent(drainEvent *monitor.InterruptionEvent) error {
 				h.commonHandler.RunPostDrainTask(nodeName, drainEvent)
 				return nil
 			}
-
+			
 			return err
 		}
 	}
 
-	podNameList, err := h.commonHandler.Node.FetchPodNameList(nodeName)
+	podDetails, err := h.commonHandler.Node.FetchPodDetails(nodeName)
+	podNameList := node.PodNames(podDetails)
 	if err != nil {
 		log.Warn().
 			Err(err).
@@ -106,6 +105,7 @@ func (h *Handler) HandleEvent(drainEvent *monitor.InterruptionEvent) error {
 			Msg("Failed to fetch pod names. Proceeding with fallback pod names")
 	} else {
 		drainEvent.Pods = podNameList
+		drainEvent.PodDetails = podDetails
 	}
 
 	err = h.commonHandler.Node.LogPods(podNameList, nodeName)
